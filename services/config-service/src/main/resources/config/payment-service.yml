@@ -1,0 +1,81 @@
+server:
+  port: 8084
+  tomcat:
+    # 1000 eşzamanlı isteği kapıda bekletmeden içeri almak için thread havuzunu genişletiyoruz
+    threads:
+      max: 1000
+      min-spare: 100
+    max-connections: 10000
+
+spring:
+  application:
+    name: payment-service
+
+  datasource:
+    url: jdbc:postgresql://localhost:5435/payment_db
+    username: admin
+    password: password123
+    driver-class-name: org.postgresql.Driver
+    # HikariCP bağlantı havuzunu ekleyip genişleterek veritabanı kuyruğunu eritiyoruz
+    hikari:
+      maximum-pool-size: 100
+      minimum-idle: 20
+      idle-timeout: 30000
+      max-lifetime: 2000000
+      connection-timeout: 30000
+
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: update # 'create-drop' yerine 'update' yaparak test sırasında tabloların sürekli silinmesini engelliyoruz
+    # CRITICAL: Yük testinde SQL loglarını kesinlikle kapatmalısın, yoksa konsol kilitlenir!
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 50 # Toplu yazma (batch) performansını artırır
+
+  flyway:
+    enabled: false
+
+  kafka:
+    bootstrap-servers: localhost:9093
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      # Yüksek yük altında Kafka'ya veri göndermeyi optimize eden kritik prodüser ayarları
+      properties:
+        acks: all             # Veri güvenliği (Fintech standardı)
+        retries: 3
+        batch.size: 16384     # İstekleri küçük paketler halinde gruplayıp performansı artırır
+        linger.ms: 5          # Paketlemek için en fazla 5 ms bekler (TPS'i feci artırır)
+    consumer:
+      group-id: payment-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
+    register-with-eureka: true
+    fetch-registry: true
+  instance:
+    prefer-ip-address: true
+    instance-id: ${spring.application.name}:${server.port}
+    lease-renewal-interval-in-seconds: 10
+    lease-expiration-duration-in-seconds: 30
+
+logging:
+  level:
+    # CRITICAL FOR PERFORMANCE: Yük testinde DEBUG logları diski ve işlemciyi tüketir.
+    # Test yaparken hepsini INFO veya WARN seviyesine çekiyoruz.
+    root: INFO
+    com.fintech: INFO
+    org.hibernate: WARN
+    org.springframework.kafka: WARN

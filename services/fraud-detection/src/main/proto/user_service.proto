@@ -1,0 +1,72 @@
+syntax = "proto3";
+
+package com.fintech.user_service.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.fintech.user_service.grpc";
+option java_outer_classname = "UserServiceProto";
+option optimize_for = SPEED;
+
+// ===== SERVICE =====
+service UserService {
+  rpc GetUser(GetUserRequest) returns (UserResponse);
+  rpc GetUserHistory(GetUserHistoryRequest) returns (UserHistoryResponse);
+  rpc GetAccount(GetAccountRequest) returns (AccountResponse);
+  rpc CheckDailyLimit(CheckDailyLimitRequest) returns (CheckDailyLimitResponse);
+}
+
+// ===== USER MESSAGES =====
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message UserResponse {
+  string user_id = 1;
+  string email = 2;
+  string full_name = 3;
+  string phone_number = 4;
+  bool email_verified = 5;
+  bool phone_verified = 6;
+  string status = 7;
+  int64 created_at_unix = 8;
+}
+
+// ===== USER HISTORY =====
+message GetUserHistoryRequest {
+  string user_id = 1;
+}
+
+message UserHistoryResponse {
+  int32 total_transactions = 1;
+  int32 fraud_transactions = 2;
+  repeated string common_locations = 3;
+  bool email_verified = 4;
+  bool phone_verified = 5;
+}
+
+// ===== ACCOUNT MESSAGES =====
+message GetAccountRequest {
+  string account_id = 1;
+}
+
+message AccountResponse {
+  string account_id = 1;
+  string user_id = 2;
+  int64 balance_cents = 3;
+  int64 daily_limit_cents = 4;
+  int64 daily_spent_cents = 5;
+  string status = 6;
+  string currency = 7;
+}
+
+// ===== LIMIT CHECK =====
+message CheckDailyLimitRequest {
+  string account_id = 1;
+  int64 amount_cents = 2;
+}
+
+message CheckDailyLimitResponse {
+  bool allowed = 1;
+  int64 remaining_limit_cents = 2;
+  string message = 3;
+}

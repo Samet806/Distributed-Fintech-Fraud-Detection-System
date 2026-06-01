@@ -1,0 +1,155 @@
+syntax = "proto3";
+
+package com.fintech.user_service.grpc;
+
+option java_multiple_files = true;
+option java_package = "com.fintech.user_service.grpc";
+option java_outer_classname = "UserServiceProto";
+option optimize_for = SPEED;
+
+// ===== SERVICE =====
+service UserService {
+  rpc GetUser(GetUserRequest) returns (UserResponse);
+  rpc GetUserHistory(GetUserHistoryRequest) returns (UserHistoryResponse);
+  rpc GetAccount(GetAccountRequest) returns (AccountResponse);
+  rpc GetUserAccounts(GetUserAccountsRequest) returns (GetUserAccountsResponse);
+  rpc CheckDailyLimit(CheckDailyLimitRequest) returns (CheckDailyLimitResponse);
+  rpc CheckMonthlyLimit(CheckMonthlyLimitRequest) returns (CheckMonthlyLimitResponse);
+  rpc DeductAmount(DeductAmountRequest) returns (DeductAmountResponse);
+  rpc FreezeAccount(FreezeAccountRequest) returns (FreezeAccountResponse);
+  rpc CloseAccount(CloseAccountRequest) returns (CloseAccountResponse);
+}
+
+// ===== USER MESSAGES =====
+message GetUserRequest {
+  string user_id = 1;
+}
+
+message UserResponse {
+  string user_id = 1;
+  string email = 2;
+  string full_name = 3;
+  string phone_number = 4;
+  bool email_verified = 5;
+  bool phone_verified = 6;
+  string status = 7;  // "ACTIVE", "INACTIVE", "SUSPENDED", "DELETED"
+  int64 created_at_unix = 8;
+  int64 updated_at_unix = 9;
+}
+
+// ===== USER HISTORY MESSAGES =====
+message GetUserHistoryRequest {
+  string user_id = 1;
+}
+
+message RecentTransaction {
+  string transaction_id = 1;
+  int64 amount_cents = 2;      // Cent cinsinden
+  string currency = 3;
+  string merchant = 4;
+  string location = 5;
+  string status = 6;  // "SUCCESS", "FAILED", "PENDING"
+  int64 timestamp_unix = 7;
+}
+
+message UserHistoryResponse {
+  int32 total_transactions = 1;
+  int64 average_amount_cents = 2;   // Cent cinsinden
+  int64 max_amount_cents = 3;
+  int64 min_amount_cents = 4;
+  int32 successful_transactions = 5;
+  int32 failed_transactions = 6;
+  int32 fraud_transactions = 7;
+  repeated string common_locations = 8;
+  repeated string common_merchants = 9;
+  repeated string known_ip_addresses = 10;
+  repeated RecentTransaction recent_transactions = 11;
+  int32 days_active = 12;
+  bool email_verified = 13;
+  bool phone_verified = 14;
+}
+
+// ===== ACCOUNT MESSAGES =====
+message GetAccountRequest {
+  string account_id = 1;
+}
+
+message AccountResponse {
+  string account_id = 1;
+  string user_id = 2;
+  string account_number = 3;
+  string account_type = 4;
+  int64 balance_cents = 5;           // Cent cinsinden
+  int64 daily_limit_cents = 6;
+  int64 monthly_limit_cents = 7;
+  int64 daily_spent_cents = 8;
+  int64 monthly_spent_cents = 9;
+  string status = 10;  // "ACTIVE", "FROZEN", "CLOSED", "SUSPENDED"
+  string currency = 11;
+  int64 created_at_unix = 12;
+  int64 updated_at_unix = 13;
+}
+
+message GetUserAccountsRequest {
+  string user_id = 1;
+}
+
+message GetUserAccountsResponse {
+  repeated AccountResponse accounts = 1;
+}
+
+// ===== LIMIT CHECK MESSAGES =====
+message CheckDailyLimitRequest {
+  string account_id = 1;
+  int64 amount_cents = 2;  // Cent cinsinden
+}
+
+message CheckDailyLimitResponse {
+  bool allowed = 1;
+  int64 remaining_limit_cents = 2;
+  string message = 3;
+}
+
+message CheckMonthlyLimitRequest {
+  string account_id = 1;
+  int64 amount_cents = 2;
+}
+
+message CheckMonthlyLimitResponse {
+  bool allowed = 1;
+  int64 remaining_limit_cents = 2;
+  string message = 3;
+}
+
+// ===== AMOUNT DEDUCTION MESSAGES =====
+message DeductAmountRequest {
+  string account_id = 1;
+  int64 amount_cents = 2;
+}
+
+message DeductAmountResponse {
+  bool success = 1;
+  int64 new_balance_cents = 2;
+  string message = 3;
+}
+
+// ===== FREEZE ACCOUNT MESSAGES =====
+message FreezeAccountRequest {
+  string account_id = 1;
+  string reason = 2;
+}
+
+message FreezeAccountResponse {
+  bool success = 1;
+  string message = 2;
+}
+
+// ===== CLOSE ACCOUNT MESSAGES =====
+message CloseAccountRequest {
+  string account_id = 1;
+}
+
+message CloseAccountResponse {
+  bool success = 1;
+  string message = 2;
+}
